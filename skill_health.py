@@ -649,7 +649,7 @@ body{margin:0;color:var(--ink);font:14px/1.6 var(--ui);-webkit-font-smoothing:an
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .top h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.01em}
 .sub{font-size:12px;color:var(--ink3)}
-.brand{font:600 11px var(--mono);letter-spacing:.12em;color:var(--ink3);text-transform:uppercase}
+.brand{font:600 11px var(--mono);letter-spacing:.12em;color:var(--ink3)}
 .mono{font-family:var(--mono)}
 .lbl{font:600 11px var(--mono);letter-spacing:.06em;color:var(--lcdDim)}
 
@@ -874,12 +874,12 @@ document.getElementById("app").innerHTML = `
 <div class="sub">${T(`扫描于 ${D.generated} · 共 ${D.counts.total} 个，启用 ${D.counts.active} 个 · 本机运行，不上传`, `Scanned ${D.generated} · ${D.counts.total} skills, ${D.counts.active} active · ran locally, nothing uploaded`)}</div></div></div>
 
 <div class="lcd">
-  <section><div class="lbl">${T("总分", "SCORE")}</div><div style="margin-top:14px">${dmSVG(pad2(S.total), 12)}</div>
+  <section><div class="lbl">${T("总分", "Score")}</div><div style="margin-top:14px">${dmSVG(pad2(S.total), 12)}</div>
     <div class="grade"><span class="led" style="background:${LED(S.grade)};box-shadow:0 0 8px ${LED(S.grade)}"></span>${GRADE[S.grade]}</div></section>
-  <section><div class="lbl">${T("现在怎么样", "WHERE YOU ARE")}</div><p class="say">${say()}</p>
+  <section><div class="lbl">${T("现在怎么样", "Where you are")}</div><p class="say">${say()}</p>
     <div class="ded">${[[T("额度", "Budget"), S.quotaDeduction, 55], [T("重复", "Duplicates"), S.duplicateDeduction, 25], [T("描述太长", "Too long"), S.longDeduction, 20]]
       .map(([n, v, m]) => `<span>${n}<b class="${v ? "" : "z"}">−${v}</b><i>/${m}</i></span>`).join("")}</div></section>
-  <section><div class="lbl">${T("AI 看得到的 SKILL", "SKILLS THE AI CAN SEE")}</div>
+  <section><div class="lbl">${T("AI 看得到的 Skill", "Skills the AI can see")}</div>
     ${inst.length ? inst.map(b => fieldHead(b) + lampsHTML(b)).join("") : `<p class="say" style="color:var(--lcdDim)">${T("还没有 Skill", "No skills yet")}</p>`}
     ${legend()}</section>
 </div>
@@ -991,17 +991,17 @@ function fitText(ctx, text, x, y, maxW, size, weight, family){
 function card34(){
   const cv = document.getElementById("c34"), ctx = cv.getContext("2d"), W = 1080, H = 1440, P = 64;
   ctx.fillStyle = C.chassis; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#625E57"; ctx.font = `700 26px ${MONO}`; ctx.fillText("AI798 LAB · SKILL " + T("健康度测试", "HEALTH CHECK"), P, 92);
+  ctx.fillStyle = "#625E57"; ctx.font = `700 26px ${MONO}`; ctx.fillText("ai798 Lab · Skill " + T("健康度测试", "Health Check"), P, 92);
   const py = 124, ph = 930; lcdPanel(ctx, P - 16, py, W - 2 * P + 32, ph, 36);
   const ix = P + 34, iw = W - 2 * P - 36;
-  ctx.fillStyle = C.dim; ctx.font = `600 24px ${MONO}`; ctx.fillText(T("我的 SKILL 健康分", "MY SKILL HEALTH SCORE"), ix, py + 72);
+  ctx.fillStyle = C.dim; ctx.font = `600 24px ${MONO}`; ctx.fillText(T("我的 Skill 健康分", "My skill health score"), ix, py + 72);
   const m = dmCanvas(ctx, pad2(S.total), ix, py + 110, 30);
   grade(ctx, ix + m.w + 50, py + 110 + m.h * .62, 72);
   ctx.fillStyle = C.text;
   const line = S.squeezed ? T(`AI 看不到其中约 ${S.squeezed} 个 Skill`, `The AI can't see about ${S.squeezed} of my skills`) : (S.duplicateGroups ? T(`${S.duplicateGroups} 组 Skill 互相重复`, `${S.duplicateGroups} duplicate groups`) : T("AI 能看全我的每一个 Skill", "The AI can see every one of my skills"));
   fitText(ctx, line, ix + m.w + 50, py + 110 + m.h * .62 + 64, iw - m.w - 50, 30, 500, UI);
   ctx.fillStyle = "#232325"; ctx.fillRect(ix, py + 420, iw, 2);
-  ctx.fillStyle = C.dim; ctx.font = `600 22px ${MONO}`; ctx.fillText(T("AI 看得到的 SKILL · 一格一个", "SKILLS THE AI CAN SEE · ONE PER LAMP"), ix, py + 470);
+  ctx.fillStyle = C.dim; ctx.font = `600 22px ${MONO}`; ctx.fillText(T("AI 看得到的 Skill · 一格一个", "Skills the AI can see · one per lamp"), ix, py + 470);
   drawField(ctx, ix, py + 500, iw, ph - 500 - 90, true);
   legendCanvas(ctx, ix, py + ph - 44, 24);
   // 三颗键帽
@@ -1022,14 +1022,14 @@ function card169(){
   ctx.fillStyle = C.chassis; ctx.fillRect(0, 0, W, H);
   lcdPanel(ctx, P, P, W - 2 * P, H - 2 * P - 56, 26);
   const ix = P + 36;
-  ctx.fillStyle = C.dim; ctx.font = `600 18px ${MONO}`; ctx.fillText(T("我的 SKILL 健康分", "MY SKILL HEALTH SCORE"), ix, P + 50);
+  ctx.fillStyle = C.dim; ctx.font = `600 18px ${MONO}`; ctx.fillText(T("我的 Skill 健康分", "My skill health score"), ix, P + 50);
   const m = dmCanvas(ctx, pad2(S.total), ix, P + 80, 21);
   grade(ctx, ix, P + 80 + m.h + 76, 50);
   ctx.fillStyle = C.text;
   const line = S.squeezed ? T(`AI 看不到其中约 ${S.squeezed} 个 Skill`, `The AI can't see ~${S.squeezed} of my skills`) : (S.duplicateGroups ? T(`${S.duplicateGroups} 组 Skill 互相重复`, `${S.duplicateGroups} duplicate groups`) : T("AI 能看全每一个 Skill", "The AI can see every skill"));
   fitText(ctx, line, ix, P + 80 + m.h + 122, 400, 21, 500, UI);
   const fx = P + 470; ctx.fillStyle = "#232325"; ctx.fillRect(fx - 30, P + 26, 2, H - 2 * P - 56 - 52);
-  ctx.fillStyle = C.dim; ctx.font = `600 16px ${MONO}`; ctx.fillText(T("AI 看得到的 SKILL", "SKILLS THE AI CAN SEE"), fx, P + 50);
+  ctx.fillStyle = C.dim; ctx.font = `600 16px ${MONO}`; ctx.fillText(T("AI 看得到的 Skill", "Skills the AI can see"), fx, P + 50);
   drawField(ctx, fx, P + 70, W - P - 36 - fx, H - 2 * P - 56 - 70 - 60, false);
   legendCanvas(ctx, fx, H - P - 56 - 28, 18);
   ctx.fillStyle = "#1C1B19"; ctx.font = `800 22px ${UI}`; ctx.fillText(T("你装的 Skill 健康吗？测一下", "How healthy are your skills?"), P + 4, H - 26);
