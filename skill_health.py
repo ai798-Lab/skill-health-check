@@ -44,7 +44,7 @@ import re
 import sys
 import tempfile
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 DOWNLOAD_URL = "https://ai798lab.com/tools/skillmini"
 REPORT_LINK_PARAM = "?from=report"
 PAGE_URL = "https://ai798lab.com/tools/skill-health"
