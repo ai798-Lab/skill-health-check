@@ -44,7 +44,7 @@ import re
 import sys
 import tempfile
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 DOWNLOAD_URL = "https://ai798lab.com/tools/skillmini"
 REPORT_LINK_PARAM = "?from=report"
 PAGE_URL = "https://ai798lab.com/tools/skill-health"
@@ -651,17 +651,20 @@ body{margin:0;color:var(--ink);font:14px/1.6 var(--ui);-webkit-font-smoothing:an
 .sub{font-size:12px;color:var(--ink3)}
 .brand{font:600 11px var(--mono);letter-spacing:.12em;color:var(--ink3)}
 .mono{font-family:var(--mono)}
-.lbl{font:600 11px var(--mono);letter-spacing:.06em;color:var(--lcdDim)}
+.lbl{font:500 11px var(--ui);letter-spacing:.2px;color:var(--lcdDim);white-space:nowrap}
+.lbl.num{font:600 10px var(--mono);letter-spacing:1.4px;text-transform:uppercase}
 
 /* LCD 主面板 */
-.lcd{background:var(--lcd);border-radius:14px;color:var(--lcdText);display:grid;grid-template-columns:auto minmax(200px,1fr) minmax(280px,1.5fr);
-  box-shadow:0 0 0 1px #000,0 1px 0 1px rgba(255,255,255,.7),inset 0 1px 0 rgba(255,255,255,.05);position:relative;overflow:hidden}
-.lcd::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+.lcdtray{padding:4px;border-radius:14px;background:#1D1D20;box-shadow:inset 0 2px 2px rgba(0,0,0,.55),0 0 0 .5px rgba(0,0,0,.05),0 1px 0 rgba(255,255,255,.05)}
+.lcd{background:var(--lcd);border-radius:10px;color:var(--lcdText);display:grid;grid-template-columns:auto minmax(200px,1fr) minmax(280px,1.5fr);position:relative;overflow:hidden}
+.lcd::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6);
+  background:linear-gradient(to bottom right,rgba(255,255,255,.065) 0,rgba(255,255,255,0) 32%),repeating-linear-gradient(180deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px)}
 .lcd>section{padding:18px 22px;border-left:1px solid var(--lcdLine);display:flex;flex-direction:column;min-width:0}
 .lcd>section:first-child{border-left:0}
-.grade{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:24px;font-weight:700;color:var(--orgLit);text-shadow:0 0 10px rgba(255,138,61,.55);white-space:nowrap}
-.led{width:8px;height:8px;border-radius:50%;flex:none}
-.say{font-size:15px;line-height:1.75;color:var(--lcdText);margin:12px 0 14px}
+.grade{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:24px;font-weight:700;letter-spacing:5px;color:#FF8A3D;text-shadow:0 0 7px rgba(255,138,61,.75);white-space:nowrap}
+.grade.latin{letter-spacing:1.5px}
+.led{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
+.say{font-size:13px;line-height:20px;color:var(--lcdText);margin:12px 0 14px}
 .say mark{background:rgba(232,69,44,.28);color:#fff;padding:0 2px;border-radius:2px}
 .ded{margin-top:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#BDB8AF}
 .ded b{font:700 12px var(--mono);color:#fff;margin-left:4px}.ded b.z{color:var(--lcdDim)}
@@ -685,40 +688,51 @@ body{margin:0;color:var(--ink);font:14px/1.6 var(--ui);-webkit-font-smoothing:an
 
 /* 四张键帽卡 */
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0 6px}
-.cap{background:linear-gradient(var(--cap),var(--cap2));border-radius:10px;box-shadow:0 1px 0 var(--capEdge),0 2px 6px rgba(0,0,0,.08)}
-.key{padding:12px 16px 14px;position:relative}
-.key.hot{box-shadow:0 0 0 2px var(--org),0 2px 8px rgba(242,106,27,.18)}
-.key .n{font-size:13px;font-weight:600;color:var(--ink2)}
-.key .d{position:absolute;right:16px;top:17px;width:7px;height:7px;border-radius:50%}
-.key .v{font:800 34px/1.1 var(--mono);letter-spacing:-.02em;margin-top:4px}
-.key .v small{font:600 13px var(--ui);margin-left:3px;color:var(--ink2)}
-.key .c{font-size:11px;color:var(--ink3)}
+.cap{background:linear-gradient(var(--cap),var(--cap2));border-radius:10px;box-shadow:0 1.5px 0 var(--capEdge),0 3px 4px rgba(0,0,0,.10),inset 0 1px 0 #fff}
+.key{padding:10px 14px 11px;position:relative}
+.key.hot{background:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.05)),linear-gradient(var(--cap2),var(--cap));box-shadow:inset 0 0 0 2px var(--org),0 .5px .5px rgba(0,0,0,.03);transform:translateY(1.5px)}
+.key .n{font-size:13px;font-weight:600;color:var(--ink2);line-height:17px;display:block}
+.key .led{position:absolute;right:14px;top:15px}
+.key .v{font:800 30px/1 var(--mono);letter-spacing:-.02em;margin-top:5px}
+.key .v small{font:600 12px var(--ui);margin-left:3px;color:var(--ink2)}
+.key .c{font-size:11px;line-height:15px;color:var(--ink3);margin-top:3px}
 
 /* 明细 */
 h2{font-size:15px;margin:28px 0 10px;display:flex;align-items:center;gap:8px}
 h2 .cnt{font:700 12px var(--mono);color:var(--ink3);background:rgba(28,27,25,.07);border-radius:6px;padding:0 7px}
-.tray{background:var(--tray);border-radius:14px;padding:8px;box-shadow:inset 0 1px 2px rgba(0,0,0,.13)}
-.row{display:grid;grid-template-columns:34px minmax(140px,240px) 1fr auto;gap:12px;align-items:center;padding:10px 14px;margin:4px 0}
+.tray{background:var(--tray);border-radius:14px;padding:8px;box-shadow:inset 0 2px 2px rgba(0,0,0,.13),0 0 0 .5px rgba(0,0,0,.05),0 1px 0 rgba(255,255,255,.8)}
+.row,.thead{display:grid;grid-template-columns:34px minmax(140px,240px) 1fr auto auto;gap:12px;align-items:center;padding:10px 14px;margin:6px 0}
+.thead{padding:4px 14px 2px;margin:0}
+.thead .lbl{color:var(--ink3)}
+.row{border-radius:9px;background:linear-gradient(var(--cap),var(--cap2));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 1.5px rgba(0,0,0,.08)}
 .row:first-child{margin-top:0}.row:last-child{margin-bottom:0}
 .row .i{font:600 11px var(--mono);color:var(--ink3)}
 .row .nm{font:700 13px var(--mono);overflow-wrap:anywhere}
 .row .why{font-size:13px;color:var(--ink2)}
 .row .why .bad{color:var(--redInk);font-weight:600}
-.row details{grid-column:2/-1;margin-top:-4px}
-summary{cursor:pointer;color:var(--ink3);font-size:12px}
+.row .more{grid-column:2/-1;margin-top:-2px}
+/* 7 展开键：小键帽 + chevron */
+.mini{display:inline-flex;align-items:center;gap:5px;font:600 11px var(--ui);color:var(--ink2);height:22px;padding:0 8px;border:0;border-radius:6px;cursor:pointer;white-space:nowrap;
+  background:linear-gradient(var(--cap),var(--cap2));box-shadow:0 1.5px 0 var(--capEdge),0 2px 3px rgba(0,0,0,.08),inset 0 1px 0 #fff}
+.mini svg{transition:transform .15s}
+.mini[aria-expanded="true"]{background:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.05)),linear-gradient(var(--cap2),var(--cap));box-shadow:0 .5px .5px rgba(0,0,0,.05);transform:translateY(1.5px)}
+.mini[aria-expanded="true"] svg{transform:rotate(180deg)}
+.more[hidden]{display:none}
 code{font:11px var(--mono);color:var(--ink3);word-break:break-all}
 .tag{font:600 10px var(--mono);letter-spacing:.04em;color:var(--ink3);border:1px solid var(--capEdge);border-radius:5px;padding:1px 6px;white-space:nowrap}
 .empty{color:var(--ink3);font-size:13px;margin:0}
 
 /* 锁住的卡 */
-.lock{display:flex;gap:22px;align-items:center;margin-top:28px;padding:20px 22px}
-.lock .txt b{color:var(--lcdInk);font-size:15px}
-.lock .txt p{margin:6px 0 0;font-size:13px;color:var(--lcdText)}
+.lockwrap{margin-top:28px}
+.lock{display:flex !important;gap:22px;align-items:center;padding:18px 20px}
+.lock .txt b{color:var(--lcdInk);font-size:14px}
+.lock .txt p{margin:6px 0 0;font-size:13px;line-height:20px;color:var(--lcdText)}
 
 /* 下一步 */
-.cta{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#fff;font-weight:700;font-size:15px;padding:14px;border-radius:10px;margin:12px 0 8px;
-  background:linear-gradient(#FF8E45,#F0621A);box-shadow:0 1px 0 var(--orgDeep),0 4px 14px rgba(242,101,29,.32)}
-.cta:hover{filter:brightness(1.04)}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#1E1206;font-weight:600;font-size:14px;height:44px;border-radius:10px;margin:12px 0 10px;
+  background:linear-gradient(#FF8E45,#F0621A);box-shadow:0 1.5px 0 var(--orgDeep),0 3px 6px rgba(242,101,29,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+.cta:hover{filter:brightness(1.03)}
+.cta:active{transform:translateY(1.5px);box-shadow:0 .5px .5px rgba(242,101,29,.1),inset 0 0 0 100px rgba(0,0,0,.10)}
 .note{font-size:12px;color:var(--ink3)}
 .guide{padding:16px 20px}.guide ol{margin:8px 0 6px;padding-left:20px}.guide li{margin:6px 0;color:var(--ink2)}
 .guide code{color:var(--ink)}
@@ -728,9 +742,10 @@ code{font:11px var(--mono);color:var(--ink3);word-break:break-all}
 .cards figure{margin:0;flex:1;min-width:240px}
 .cards figure:first-child{flex:0.75}
 .cards canvas{width:100%;height:auto;display:block;border-radius:12px;box-shadow:0 1px 0 var(--capEdge),0 4px 14px rgba(0,0,0,.12)}
-.btn{font:600 13px var(--ui);color:var(--ink);padding:8px 14px;border-radius:8px;border:0;cursor:pointer;margin-top:10px;
-  background:linear-gradient(var(--cap),var(--cap2));box-shadow:0 1px 0 var(--capEdge),0 1px 3px rgba(0,0,0,.12)}
-details.how{margin-top:10px}details.how p{font-size:12px;color:var(--ink3);margin:6px 0 0}
+.btn{font:600 13px var(--ui);color:var(--ink);height:32px;padding:0 12px;border-radius:8px;border:0;cursor:pointer;margin-top:12px;
+  background:linear-gradient(var(--cap),var(--cap2));box-shadow:0 1.5px 0 var(--capEdge),0 3px 4px rgba(0,0,0,.10),inset 0 1px 0 #fff}
+.btn:active{transform:translateY(1.5px);background:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.05)),linear-gradient(var(--cap2),var(--cap));box-shadow:0 .5px .5px rgba(0,0,0,.03)}
+.how{margin-top:12px}.how .more p{font-size:12px;color:var(--ink3);margin:8px 0 0;max-width:820px}
 .foot{margin-top:44px;font:11px var(--mono);color:var(--ink3);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 
 @media (max-width:900px){
@@ -743,11 +758,15 @@ details.how{margin-top:10px}details.how p{font-size:12px;color:var(--ink3);margi
   .lcd{grid-template-columns:1fr}
   .lcd>section{border-left:0;border-top:1px solid var(--lcdLine);padding:16px}
   .lcd>section:first-child{border-top:0;flex-direction:row;align-items:center;justify-content:space-between}
+  .lcd>section:first-child{flex-wrap:wrap}
+  .lcd>section:first-child .lbl{flex-basis:100%;margin-bottom:10px}
+  .lcd>section:first-child>div[style]{margin-top:0 !important}
   .lcd>section:first-child .grade{margin-top:0}
   .keys{gap:10px}.key{padding:10px 12px}.key .v{font-size:28px}
-  .row{grid-template-columns:28px 1fr;gap:4px 10px}
-  .row .why{grid-column:2}.row .tag{grid-column:2;justify-self:start}
-  .row details{grid-column:2}
+  .row{grid-template-columns:28px 1fr auto;gap:4px 10px}
+  .thead{display:none}
+  .row .nm{grid-column:2}.row .why{grid-column:2/-1}.row .tag{grid-column:2;justify-self:start}.row .mini{grid-column:3;grid-row:1}
+  .row .more{grid-column:2/-1}
   .lock{flex-direction:column;align-items:flex-start}
   .cards figure:first-child{flex:1}
 }
@@ -770,6 +789,12 @@ const pad2 = n => String(n).padStart(2, "0");
 const short = p => p.startsWith(D.home) ? "~" + p.slice(D.home.length) : p;
 const S = D.score;
 const inst = D.budgets.filter(b => b.installed);
+const isCJK = t => /[\u3000-\u9fff\uff00-\uffef]/.test(t);
+const L = t => `<div class="lbl${isCJK(t) ? "" : " num"}">${t}</div>`;
+const ledCss = c => `background:${c};box-shadow:0 0 0 2px ${c}38,0 0 3.5px ${c}e6`;
+const CHEV = '<svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let uid = 0;
+const toggle = (label, body, cls) => { const id = "m" + (++uid); return `<button class="mini" type="button" aria-expanded="false" aria-controls="${id}">${label}${CHEV}</button><div class="more${cls ? " " + cls : ""}" id="${id}" hidden>${body}</div>`; };
 const pct = b => Math.round(b.used / Math.max(b.budget, 1) * 100);
 
 // ---------- 5×7 点阵数字（和 Skill Mini 同一套字形） ----------
@@ -841,24 +866,25 @@ const legend = () => `<div class="legend">${[["ok", T("看得全", "Visible")], 
 const dups = D.findings.filter(f => f.kind === "duplicate");
 const longs = D.findings.filter(f => f.kind === "tooLong").sort((a, b) => b.chars - a.chars);
 const rms = D.findings.filter(f => f.kind === "removable");
-const locs = ps => `<details><summary>${T("位置", "Location")}</summary>${ps.map(p => `<code>${esc(short(p))}</code>`).join("<br>")}</details>`;
+const locs = ps => toggle(T("位置", "Location"), ps.map(p => `<code>${esc(short(p))}</code>`).join("<br>"));
 function dupRow(f, i){
   const why = f.sub === "same" ? T(`装了 ${f.count} 份一模一样的，都会被加载，白占额度。`, `${f.count} identical copies; all are loaded and waste budget.`)
     : f.sub === "name" ? T(`${f.count} 个同名但内容不同的版本，AI 可能调到旧的。`, `${f.count} different versions with the same name; the AI may pick an old one.`)
     : T(`两个描述的用词重合约 ${f.similarity}%，可能是同一件事的两个版本。`, `The descriptions overlap about ${f.similarity}%; possibly two versions of the same thing.`);
-  return `<div class="row cap"><span class="i">${pad2(i + 1)}</span><span class="nm">${esc(f.sub === "same" ? f.names[0] : f.names.join(" / "))}</span><span class="why">${why}</span><span class="tag">${TOOL[f.tool]}</span>${locs(f.paths)}</div>`;
+  return `<div class="row"><span class="i">${pad2(i + 1)}</span><span class="nm">${esc(f.sub === "same" ? f.names[0] : f.names.join(" / "))}</span><span class="why">${why}</span><span class="tag">${TOOL[f.tool]}</span>${locs(f.paths)}</div>`;
 }
 function longRow(f, i){
-  return `<div class="row cap"><span class="i">${pad2(i + 1)}</span><span class="nm">${esc(f.names[0])}</span><span class="why">${f.cut
+  return `<div class="row"><span class="i">${pad2(i + 1)}</span><span class="nm">${esc(f.names[0])}</span><span class="why">${f.cut
     ? `<span class="bad">${T(`描述 ${fmt(f.chars)} 字符，超过 1,536 上限，后半段会被截掉。`, `${fmt(f.chars)} characters, over the 1,536 cap; the rest is cut off.`)}</span>`
     : T(`描述 ${fmt(f.chars)} 字符，偏长，每次对话都要占清单额度。`, `${fmt(f.chars)} characters; long, and it takes listing space in every conversation.`)}</span><span class="tag">${TOOL[f.tool]}</span>${locs(f.paths)}</div>`;
 }
 function rmRow(f, i){
-  return `<div class="row cap"><span class="i">${pad2(i + 1)}</span><span class="nm">${esc(f.names[0])}</span><span class="why">${f.sub === "broken"
+  return `<div class="row"><span class="i">${pad2(i + 1)}</span><span class="nm">${esc(f.names[0])}</span><span class="why">${f.sub === "broken"
     ? T("快捷方式指向的文件夹已经不存在了，留着没用。", "A shortcut whose target folder no longer exists.")
     : T("SKILL.md 里没写描述，AI 不知道什么时候该用它。", "No description in SKILL.md, so the AI never knows when to use it.")}</span><span class="tag">${TOOL[f.tool]}</span>${locs(f.paths)}</div>`;
 }
-const block = (title, list, render, empty) => `<h2>${title}<span class="cnt">${list.length}</span></h2>${list.length ? `<div class="tray">${list.map(render).join("")}</div>` : `<p class="empty">${empty}</p>`}`;
+const thead = `<div class="thead">${L("#")}${L(T("名称", "Name"))}${L(T("为什么", "Why"))}${L(T("工具", "Tool"))}<span></span></div>`;
+const block = (title, list, render, empty) => `<h2>${title}<span class="cnt">${list.length}</span></h2>${list.length ? `<div class="tray">${thead}${list.map(render).join("")}</div>` : `<p class="empty">${empty}</p>`}`;
 
 // ---------- 四张键帽 ----------
 const keys = [
@@ -873,33 +899,33 @@ document.getElementById("app").innerHTML = `
 <div class="top"><div><div class="brand">ai798 Lab · Skill ${T("健康度测试", "Health Check")}</div><h1>${T("体检报告", "Health report")}</h1>
 <div class="sub">${T(`扫描于 ${D.generated} · 共 ${D.counts.total} 个，启用 ${D.counts.active} 个 · 本机运行，不上传`, `Scanned ${D.generated} · ${D.counts.total} skills, ${D.counts.active} active · ran locally, nothing uploaded`)}</div></div></div>
 
-<div class="lcd">
-  <section><div class="lbl">${T("总分", "Score")}</div><div style="margin-top:14px">${dmSVG(pad2(S.total), 12)}</div>
-    <div class="grade"><span class="led" style="background:${LED(S.grade)};box-shadow:0 0 8px ${LED(S.grade)}"></span>${GRADE[S.grade]}</div></section>
-  <section><div class="lbl">${T("现在怎么样", "Where you are")}</div><p class="say">${say()}</p>
+<div class="lcdtray"><div class="lcd">
+  <section>${L(T("总分", "Score"))}<div style="margin-top:14px">${dmSVG(pad2(S.total), 12)}</div>
+    <div class="grade${zh ? "" : " latin"}"><span class="led" style="${ledCss(LED(S.grade))}"></span>${GRADE[S.grade]}</div></section>
+  <section>${L(T("现在怎么样", "Where you are"))}<p class="say">${say()}</p>
     <div class="ded">${[[T("额度", "Budget"), S.quotaDeduction, 55], [T("重复", "Duplicates"), S.duplicateDeduction, 25], [T("描述太长", "Too long"), S.longDeduction, 20]]
       .map(([n, v, m]) => `<span>${n}<b class="${v ? "" : "z"}">−${v}</b><i>/${m}</i></span>`).join("")}</div></section>
-  <section><div class="lbl">${T("AI 看得到的 Skill", "Skills the AI can see")}</div>
+  <section>${L(T("AI 看得到的 Skill", "Skills the AI can see"))}
     ${inst.length ? inst.map(b => fieldHead(b) + lampsHTML(b)).join("") : `<p class="say" style="color:var(--lcdDim)">${T("还没有 Skill", "No skills yet")}</p>`}
     ${legend()}</section>
-</div>
+</div></div>
 
-<div class="keys">${keys.map((k, i) => `<div class="key cap${i === hot ? " hot" : ""}"><span class="n">${k.n}</span><span class="d" style="background:${k.d};box-shadow:0 0 6px ${k.d}"></span>
+<div class="keys">${keys.map((k, i) => `<div class="key cap${i === hot ? " hot" : ""}"><span class="n">${k.n}</span><span class="led" style="${ledCss(k.d)}"></span>
   <div class="v">${pad2(k.v)}<small>${k.u}</small></div><div class="c">${k.c}</div></div>`).join("")}</div>
-<details class="how"><summary>${T("分数怎么算", "How the score works")}</summary><p>${T(
+<div class="how">${toggle(T("分数怎么算", "How the score works"), `<p>${T(
   "满分 100，只扣分。额度最多扣 55：每个工具约 8,000 字符，不超不扣，超出部分按比例扣，超出一倍扣满，两个工具都装了取平均。重复最多扣 25：每组扣 5。描述太长最多扣 20：超过 1,024 字符每条扣 2，超过 1,536 每条扣 4。90 分以上清爽，70~89 有点挤，50~69 超载，50 以下爆仓。Claude Code 放不下时先挤掉调用最少的，测试不读调用记录，所以灯阵按名字排序，只作示意。额度是估算值，可能随官方版本调整。",
-  "Starts at 100 and only deducts. Budget, up to 55: about 8,000 characters per tool; nothing if it fits, proportional beyond that, full 55 at double (averaged if both tools are installed). Duplicates, up to 25: 5 per group. Long descriptions, up to 20: 2 each over 1,024 characters, 4 each over 1,536. 90+ Clean, 70-89 Crowded, 50-69 Overloaded, below 50 Maxed out. Claude Code drops the least-used skills first; this test doesn't read usage, so the lamps are sorted by name for illustration. Budgets are estimates and may change.")}</p></details>
+  "Starts at 100 and only deducts. Budget, up to 55: about 8,000 characters per tool; nothing if it fits, proportional beyond that, full 55 at double (averaged if both tools are installed). Duplicates, up to 25: 5 per group. Long descriptions, up to 20: 2 each over 1,024 characters, 4 each over 1,536. 90+ Clean, 70-89 Crowded, 50-69 Overloaded, below 50 Maxed out. Claude Code drops the least-used skills first; this test doesn't read usage, so the lamps are sorted by name for illustration. Budgets are estimates and may change.")}</p>`)}</div>
 
 ${block(T("互相重复", "Duplicates"), dups, dupRow, T("没发现重复。", "No duplicates found."))}
 ${block(T("描述太长", "Long descriptions"), longs, longRow, T("没有超过 1,024 字符的描述。", "No description is over 1,024 characters."))}
 ${block(T("可以停用", "Can disable"), rms, rmRow, T("没发现断掉的快捷方式或没写描述的 Skill。", "No broken shortcuts or skills without a description."))}
 
-<div class="lcd lock" style="display:flex">
+<div class="lcdtray lockwrap"><div class="lcd lock">
   <div>${dmSVG("??", 7, "#7a4a2a", C.off)}</div>
   <div class="txt"><b>${T("哪些装了从来没用过？", "Which ones have you never used?")}</b><p>${T(
     "为了隐私，这个测试不读你的对话记录，所以看不出调用次数，也看不出被挤掉的具体是哪几个。Skill Mini 在你电脑上本地统计，能告诉你，并一键停用、随时恢复。",
     "To protect your privacy this test doesn't read your chat history, so it can't see usage or which exact skills get dropped. Skill Mini counts usage locally, shows you, and disables them in one click (undo anytime).")}</p></div>
-</div>
+</div></div>
 
 <h2>${T("下一步", "Next step")}</h2>
 ${D.isMac
@@ -969,14 +995,40 @@ function legendCanvas(ctx, x, y, size){
     lampFace(ctx, k, x, y - size * .8, size * .85); ctx.fillStyle = C.dim; ctx.fillText(t, x + size * 1.25, y); x += ctx.measureText(t).width + size * 2.6;
   }
 }
-function lcdPanel(ctx, x, y, w, h, r){
-  ctx.save(); ctx.fillStyle = C.lcd; ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6; rr(ctx, x, y, w, h, r); ctx.fill(); ctx.restore();
-  ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip(); ctx.fillStyle = "rgba(255,255,255,.02)"; for (let yy = y; yy < y + h; yy += 3) ctx.fillRect(x, yy, w, 1); ctx.restore();
+function lcdPanel(ctx, x, y, w, h, r, k){
+  k = k || 2; const t = 4 * k, ir = r - t;
+  // 托盘：底下 1px 白色反光 + 深色槽 + 内阴影
+  ctx.save(); ctx.fillStyle = "rgba(255,255,255,.55)"; rr(ctx, x, y + k, w, h, r); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.fillStyle = "#1D1D20"; rr(ctx, x, y, w, h, r); ctx.fill();
+  rr(ctx, x, y, w, h, r); ctx.clip(); ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = 2 * k; ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 2 * k; ctx.shadowOffsetY = 2 * k;
+  rr(ctx, x - k, y - k, w + 2 * k, h + 2 * k, r + k); ctx.stroke(); ctx.restore();
+  // 屏
+  const sx = x + t, sy = y + t, sw = w - 2 * t, sh = h - 2 * t;
+  ctx.save(); rr(ctx, sx, sy, sw, sh, ir); ctx.clip(); ctx.fillStyle = C.lcd; ctx.fillRect(sx, sy, sw, sh);
+  ctx.fillStyle = "rgba(255,255,255,.022)"; for (let yy = sy; yy < sy + sh; yy += 3 * k) ctx.fillRect(sx, yy, sw, k);
+  const g = ctx.createLinearGradient(sx, sy, sx + sw, sy + sh); g.addColorStop(0, "rgba(255,255,255,.065)"); g.addColorStop(.32, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(sx, sy, sw, sh);
+  ctx.restore();
+  ctx.save(); ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = k; rr(ctx, sx + k / 2, sy + k / 2, sw - k, sh - k, ir); ctx.stroke(); ctx.restore();
+}
+// App 的指示灯：实心点 + 同色 22% 圈 + 光晕
+function ledDot(ctx, cx, cy, d, c){
+  ctx.save(); ctx.strokeStyle = c + "38"; ctx.lineWidth = d * 2 / 7; ctx.beginPath(); ctx.arc(cx, cy, d / 2 + d / 7, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = c; ctx.shadowColor = c + "e6"; ctx.shadowBlur = d / 2; ctx.beginPath(); ctx.arc(cx, cy, d / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+// 带字距的文字（不依赖 ctx.letterSpacing）
+function spaced(ctx, text, x, y, sp){ for (const ch of text){ ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; } return x - sp; }
+// 小标题：中文用界面字体 medium，英文数字用等宽字体加字距
+function label(ctx, text, x, y, size){
+  ctx.fillStyle = C.dim;
+  if (isCJK(text)){ ctx.font = `500 ${size}px ${UI}`; spaced(ctx, text, x, y, size * .02); }
+  else { ctx.font = `600 ${size * .91}px ${MONO}`; spaced(ctx, text.toUpperCase(), x, y, size * .14); }
 }
 function grade(ctx, x, y, size){
-  const led = LED(S.grade);
-  ctx.save(); ctx.fillStyle = led; ctx.shadowColor = led; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(x + size * .2, y - size * .35, size * .17, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  ctx.save(); ctx.font = `800 ${size}px ${UI}`; ctx.fillStyle = C.org; ctx.shadowColor = "rgba(255,138,61,.6)"; ctx.shadowBlur = 18; ctx.fillText(GRADE[S.grade], x + size * .6, y); ctx.restore();
+  // App：24px bold、字距 5、#FF8A3D、7px 光晕；这里按 size/24 等比放大
+  const k = size / 24;
+  ledDot(ctx, x + 3.5 * k, y - size * .36, 7 * k, LED(S.grade));
+  ctx.save(); ctx.font = `700 ${size}px ${UI}`; ctx.fillStyle = C.org; ctx.shadowColor = "rgba(255,138,61,.75)"; ctx.shadowBlur = 7 * k;
+  spaced(ctx, GRADE[S.grade], x + 15 * k, y, (zh ? 5 : 1.5) * k); ctx.restore();
 }
 function footer(ctx, x, y, w, size, light){
   ctx.fillStyle = light ? "#625E57" : C.dim; ctx.font = `500 ${size}px ${UI}`; ctx.textAlign = "left";
@@ -994,24 +1046,25 @@ function card34(){
   ctx.fillStyle = "#625E57"; ctx.font = `700 26px ${MONO}`; ctx.fillText("ai798 Lab · Skill " + T("健康度测试", "Health Check"), P, 92);
   const py = 124, ph = 930; lcdPanel(ctx, P - 16, py, W - 2 * P + 32, ph, 36);
   const ix = P + 34, iw = W - 2 * P - 36;
-  ctx.fillStyle = C.dim; ctx.font = `600 24px ${MONO}`; ctx.fillText(T("我的 Skill 健康分", "My skill health score"), ix, py + 72);
+  label(ctx, T("我的 Skill 健康分", "My skill health score"), ix, py + 72, 26);
   const m = dmCanvas(ctx, pad2(S.total), ix, py + 110, 30);
   grade(ctx, ix + m.w + 50, py + 110 + m.h * .62, 72);
   ctx.fillStyle = C.text;
   const line = S.squeezed ? T(`AI 看不到其中约 ${S.squeezed} 个 Skill`, `The AI can't see about ${S.squeezed} of my skills`) : (S.duplicateGroups ? T(`${S.duplicateGroups} 组 Skill 互相重复`, `${S.duplicateGroups} duplicate groups`) : T("AI 能看全我的每一个 Skill", "The AI can see every one of my skills"));
   fitText(ctx, line, ix + m.w + 50, py + 110 + m.h * .62 + 64, iw - m.w - 50, 30, 500, UI);
   ctx.fillStyle = "#232325"; ctx.fillRect(ix, py + 420, iw, 2);
-  ctx.fillStyle = C.dim; ctx.font = `600 22px ${MONO}`; ctx.fillText(T("AI 看得到的 Skill · 一格一个", "Skills the AI can see · one per lamp"), ix, py + 470);
+  label(ctx, T("AI 看得到的 Skill · 一格一个", "Skills the AI can see · one per lamp"), ix, py + 470, 24);
   drawField(ctx, ix, py + 500, iw, ph - 500 - 90, true);
   legendCanvas(ctx, ix, py + ph - 44, 24);
   // 三颗键帽
   const ky = py + ph + 34, kw = (W - 2 * P - 2 * 24) / 3, kh = 120;
   [[T("挤掉", "Dropped"), S.squeezed, C.red], [T("重复", "Duplicates"), S.duplicateGroups, C.amb], [T("太长", "Too long"), S.longCount + S.truncatedCount, "#A7A39B"]].forEach(([n, v, dc], i) => {
     const x = P + i * (kw + 24);
-    ctx.save(); ctx.fillStyle = "#C3BFB6"; rr(ctx, x, ky + 3, kw, kh, 18); ctx.fill();
-    const g = ctx.createLinearGradient(0, ky, 0, ky + kh); g.addColorStop(0, "#FAF9F6"); g.addColorStop(1, "#ECEAE4"); ctx.fillStyle = g; rr(ctx, x, ky, kw, kh, 18); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.12)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 6; ctx.fillStyle = "#C3BFB6"; rr(ctx, x, ky + 3, kw, kh, 18); ctx.fill(); ctx.restore();
+    ctx.save(); const g = ctx.createLinearGradient(0, ky, 0, ky + kh); g.addColorStop(0, "#FAF9F6"); g.addColorStop(1, "#ECEAE4"); ctx.fillStyle = g; rr(ctx, x, ky, kw, kh, 18); ctx.fill();
+    const hl = ctx.createLinearGradient(0, ky, 0, ky + kh / 2); hl.addColorStop(0, "rgba(255,255,255,1)"); hl.addColorStop(1, "rgba(255,255,255,0)"); ctx.strokeStyle = hl; ctx.lineWidth = 2; rr(ctx, x + 1, ky + 1, kw - 2, kh - 2, 17); ctx.stroke(); ctx.restore();
     ctx.fillStyle = "#4B4843"; ctx.font = `600 26px ${UI}`; ctx.fillText(n, x + 24, ky + 44);
-    ctx.save(); ctx.fillStyle = dc; ctx.shadowColor = dc; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(x + kw - 30, ky + 36, 7, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ledDot(ctx, x + kw - 32, ky + 36, 14, dc);
     ctx.fillStyle = "#1C1B19"; ctx.font = `800 52px ${MONO}`; ctx.fillText(pad2(v), x + 22, ky + 100);
   });
   ctx.fillStyle = "#1C1B19"; ctx.font = `800 40px ${UI}`; ctx.fillText(T("你装的 Skill 健康吗？测一下", "How healthy are your skills?"), P, H - 100);
@@ -1022,14 +1075,14 @@ function card169(){
   ctx.fillStyle = C.chassis; ctx.fillRect(0, 0, W, H);
   lcdPanel(ctx, P, P, W - 2 * P, H - 2 * P - 56, 26);
   const ix = P + 36;
-  ctx.fillStyle = C.dim; ctx.font = `600 18px ${MONO}`; ctx.fillText(T("我的 Skill 健康分", "My skill health score"), ix, P + 50);
+  label(ctx, T("我的 Skill 健康分", "My skill health score"), ix, P + 50, 19);
   const m = dmCanvas(ctx, pad2(S.total), ix, P + 80, 21);
   grade(ctx, ix, P + 80 + m.h + 76, 50);
   ctx.fillStyle = C.text;
   const line = S.squeezed ? T(`AI 看不到其中约 ${S.squeezed} 个 Skill`, `The AI can't see ~${S.squeezed} of my skills`) : (S.duplicateGroups ? T(`${S.duplicateGroups} 组 Skill 互相重复`, `${S.duplicateGroups} duplicate groups`) : T("AI 能看全每一个 Skill", "The AI can see every skill"));
   fitText(ctx, line, ix, P + 80 + m.h + 122, 400, 21, 500, UI);
   const fx = P + 470; ctx.fillStyle = "#232325"; ctx.fillRect(fx - 30, P + 26, 2, H - 2 * P - 56 - 52);
-  ctx.fillStyle = C.dim; ctx.font = `600 16px ${MONO}`; ctx.fillText(T("AI 看得到的 Skill", "Skills the AI can see"), fx, P + 50);
+  label(ctx, T("AI 看得到的 Skill", "Skills the AI can see"), fx, P + 50, 17);
   drawField(ctx, fx, P + 70, W - P - 36 - fx, H - 2 * P - 56 - 70 - 60, false);
   legendCanvas(ctx, fx, H - P - 56 - 28, 18);
   ctx.fillStyle = "#1C1B19"; ctx.font = `800 22px ${UI}`; ctx.fillText(T("你装的 Skill 健康吗？测一下", "How healthy are your skills?"), P + 4, H - 26);
@@ -1037,6 +1090,7 @@ function card169(){
   ctx.fillStyle = "#625E57"; ctx.font = `500 16px ${UI}`; ctx.textAlign = "right"; ctx.fillText(T("全本地测试 · ai798 Lab", "Tested locally · ai798 Lab"), W - P - 4, H - 52); ctx.textAlign = "left";
 }
 card34(); card169();
+document.addEventListener("click", e => { const b = e.target.closest(".mini"); if (!b) return; const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", open); document.getElementById(b.getAttribute("aria-controls")).hidden = !open; });
 document.querySelectorAll("button[data-c]").forEach(btn => btn.addEventListener("click", () => {
   const a = document.createElement("a");
   a.download = `skill-health-${S.total}-${btn.dataset.c === "c34" ? "3x4" : "16x9"}.png`;
