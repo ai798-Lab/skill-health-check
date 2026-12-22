@@ -16,7 +16,9 @@ https://github.com/ai798-Lab/skill-health-check
   ~/.claude/plugins/installed_plugins.json       插件装在哪
   <插件目录>/skills/*/SKILL.md                    插件自带的 skill
   ~/.codex/skills/*/SKILL.md、~/.codex/skills/.system/*/SKILL.md、~/.agents/skills/*/SKILL.md
-  ~/.codex/config.toml                           只取 [plugins."..."] 和 [[skills.config]]
+  ~/.codex/config.toml                           只取插件和 skill 的开关、模型名，和清单额度有关的几项设置
+  ~/.codex/models_cache.json                     只取模型的上下文大小（用来算清单额度）
+  skill 文件夹里的 agents/openai.yaml              只看它是不是“点名才用”
   ~/.codex/plugins/cache/<市场>/<插件>/<版本>/skills/*/SKILL.md
 
 不做这些 / Never
@@ -44,15 +46,21 @@ import re
 import sys
 import tempfile
 
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 DOWNLOAD_URL = "https://ai798lab.com/tools/skillmini"
 REPORT_LINK_PARAM = "?from=report"
 PAGE_URL = "https://ai798lab.com/tools/skill-health"
 
 # 和 Skill Mini 的 HealthCheck.swift 同一套口径
-BUDGET_CHARS = {"claude": 8000, "codex": 8000}
+CLAUDE_BUDGET = 8000       # 字符
 PER_ENTRY_CAP = 1536       # Claude Code 单条描述截断上限
 LONG_THRESHOLD = 1024
+# Codex 按 token 算（1 token ≈ 4 字节）。依据：learn.chatgpt.com/docs/build-skills 和 Codex 0.179.0 源码
+CODEX_BUDGET_UNKNOWN = 2000    # 不知道模型上下文多大时
+CODEX_BUDGET_MAX_SETTING = 10000
+CODEX_DESC_CAP = 1024
+CODEX_HEADER_BYTES = 355
+CODEX_REMOTE = "openai-curated-remote"
 QUOTA_W, DUP_W, LONG_W = 55, 25, 20
 SIM_THRESHOLD = 0.6
 
@@ -174,6 +182,79 @@ def codex_config_text():
     return read_text(os.path.join(HOME, ".codex", "config.toml")) or ""
 
 
+def codex_settings(text):
+    """只取这里用得到的几项简单设置，键写成「段名.键名」"""
+    out, section = {}, ""
+    for raw in text.split("\n"):
+        line = raw.strip()
+        if line.startswith("["):
+            section = "[[" if line.startswith("[[") else line[1:].split("]", 1)[0].strip()
+            continue
+        if line.startswith("#") or section == "[[" or "=" not in line:
+            continue
+        key, value = (x.strip() for x in line.split("=", 1))
+        if value[:1] in ('"', "'"):
+            value = value[1:].split(value[0], 1)[0]
+        else:
+            value = value.split("#", 1)[0].strip().replace("_", "")
+        out[section + "." + key if section else key] = value
+    return out
+
+
+def _positive_int(v):
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return None
+    return n if n > 0 else None
+
+
+def codex_listing():
+    """Codex 的清单带不带描述、最多放多少 token。
+    0.176.0 起默认只列名字和位置。可靠的版本号只写在对话记录里，这个测试不读对话记录，
+    所以一律按新版算，除非你在 config.toml 里改过。"""
+    cfg = codex_settings(codex_config_text())
+    cache = load_json(os.path.join(HOME, ".codex", "models_cache.json"))
+    cache = cache if isinstance(cache, dict) else {}
+    describes, budget = False, CODEX_BUDGET_UNKNOWN
+
+    omit = cfg.get("features.omit_skill_descriptions")
+    if omit is not None:
+        describes = omit == "false"
+
+    custom = _positive_int(cfg.get("skills.max_context_tokens"))
+    if custom:
+        budget = min(custom, CODEX_BUDGET_MAX_SETTING)
+    else:
+        models = cache.get("models") if isinstance(cache.get("models"), list) else []
+        models = [m for m in models if isinstance(m, dict)]
+        if "model" in cfg:
+            model = next((m for m in models if m.get("slug") == cfg["model"]), {})
+        else:
+            model = models[0] if models else {}
+        window = _positive_int(cfg.get("model_context_window")) or _positive_int(model.get("context_window"))
+        if window:
+            budget = max(1, window * 2 // 100)
+    return dict(describes=describes, budget=budget)
+
+
+def codex_named_only(d):
+    """agents/openai.yaml 里写了 allow_implicit_invocation: false 的，不进清单"""
+    t = read_text(os.path.join(d, "agents", "openai.yaml")) or ""
+    return re.search(r"(?m)^\s*allow_implicit_invocation:\s*false\b", t) is not None
+
+
+def codex_loaded_plugins(text):
+    """桌面版从云端装的插件不写进 config.toml，以缓存文件夹为准；有云端插件时，旧商店那批不再载入"""
+    remote = children(os.path.join(HOME, ".codex", "plugins", "cache", CODEX_REMOTE))
+    local = codex_plugins(text)
+    if remote:
+        replaced = {n + "@openai-bundled" for n in ("sites", "visualize") if n in remote}
+        local = [(k, v) for k, v in local
+                 if not k.endswith("@openai-curated") and not k.endswith("@" + CODEX_REMOTE) and k not in replaced]
+    return local + [(n + "@" + CODEX_REMOTE, True) for n in remote]
+
+
 def codex_plugins(text):
     out = []
     cur = None
@@ -275,7 +356,7 @@ def scan():
                 out.append(it)
 
     cfg = codex_config_text()
-    for key, on in codex_plugins(cfg):
+    for key, on in codex_loaded_plugins(cfg):
         d = codex_plugin_dir(key)
         if not d:
             continue
@@ -303,6 +384,9 @@ def scan():
                     en = r["enabled"]
             if not en:
                 it["active"] = False
+
+    for it in out:
+        it["listed"] = not (it["tool"] == "codex" and codex_named_only(it["path"]))
 
     out.sort(key=lambda s: (s["name"].lower(), s["tool"]))
     for n, it in enumerate(out):
@@ -356,8 +440,46 @@ def jaccard(a, b):
     return len(a & b) / len(a | b)
 
 
-def listing_cost(s):
-    return len(s["name"]) + min(len(s["desc"]), PER_ENTRY_CAP) + 4
+def listing_cost(s, codex, shortest=False):
+    """一条 skill 占多少：Claude 按字符，Codex 按 token"""
+    if s["tool"] != "codex":
+        return len(s["name"]) + min(len(s["desc"]), PER_ENTRY_CAP) + 4
+    if not s["listed"]:
+        return 0
+    # 真实的一行：「- 插件:名字: 描述 (file: r1/文件夹/SKILL.md)」
+    prefix = s["plugin"].split("@", 1)[0] + ":" if s["plugin"] else ""
+    name = s["name"] if s["name"].startswith(prefix) else prefix + s["name"]
+    n = utf8_len(name) + utf8_len(s["dirName"]) + 25
+    if codex["describes"] and not shortest and s["desc"]:
+        n += utf8_len(s["desc"][:CODEX_DESC_CAP]) + 1
+    return (n + 3) // 4
+
+
+def utf8_len(t):
+    return len(t.encode("utf-8", errors="replace"))
+
+
+def loaded_once(tool, lst):
+    """Codex 里原文件和指向它的快捷方式只加载一次，占用只算一份（留原文件）"""
+    if tool != "codex":
+        return lst
+    seen = {s["realPath"] for s in lst if not s["isSymlink"]}
+    out = []
+    for s in lst:
+        if s["isSymlink"]:
+            if s["realPath"] in seen:
+                continue
+            seen.add(s["realPath"])
+        out.append(s)
+    return out
+
+
+def listing_overhead(tool, lst):
+    """除了每条 skill，Codex 的清单里还有开头说明，和每个所在文件夹的完整路径"""
+    roots = {os.path.dirname(s["path"]) for s in lst if s["listed"]}
+    if tool != "codex" or not roots:
+        return 0
+    return (CODEX_HEADER_BYTES + sum(utf8_len(x) + 13 for x in roots) + 3) // 4
 
 
 def swift_round(x):
@@ -365,8 +487,16 @@ def swift_round(x):
     return int(x + 0.5) if x >= 0 else -int(-x + 0.5)
 
 
-def check(skills):
+def check(skills, codex):
     active = [s for s in skills if s["active"]]
+
+    def reads_desc(s):
+        # AI 开对话时读不到描述的，不谈描述长短
+        return s["tool"] != "codex" or (codex["describes"] and s["listed"])
+
+    def too_long(s):
+        return reads_desc(s) and len(s["desc"]) > LONG_THRESHOLD
+
     findings = []
     grouped = set()
 
@@ -383,11 +513,13 @@ def check(skills):
     for (tool, _), g in sorted(by_hash.items(), key=lambda kv: kv[1][0]["name"].lower()):
         if len(g) < 2:
             continue
-        if tool == "claude" and len({x["realPath"] for x in g}) == 1 and all(x["isSymlink"] for x in g):
+        # 原文件和指向它的快捷方式，两个工具都只加载一次，不算重复
+        copies = len({x["realPath"] for x in g})
+        if copies < 2:
             continue
         k = keeper(g)
         findings.append(dict(kind="duplicate", sub="same", tool=tool, names=[x["name"] for x in g],
-                             count=len(g), keep=k["name"], paths=[x["path"] for x in g]))
+                             count=copies, keep=k["name"], paths=[x["path"] for x in g]))
         grouped.update(x["id"] for x in g)
 
     # b. 同一工具里同名不同内容
@@ -398,6 +530,9 @@ def check(skills):
         if len(g) < 2 or len({x["hash"] for x in g}) < 2:
             continue
         if all(x["id"] in grouped for x in g):
+            continue
+        # Codex 把插件里的 skill 显示成「插件:名字」，不同插件之间不算重名
+        if tool == "codex" and all(x["plugin"] for x in g) and len({x["plugin"] for x in g}) == len(g):
             continue
         findings.append(dict(kind="duplicate", sub="name", tool=tool, names=[x["name"] for x in g],
                              count=len(g), keep=keeper(g)["name"], paths=[x["path"] for x in g]))
@@ -440,7 +575,7 @@ def check(skills):
     # 描述太长
     for s in active:
         n = len(s["desc"])
-        if n > LONG_THRESHOLD:
+        if too_long(s):
             findings.append(dict(kind="tooLong", tool=s["tool"], names=[s["name"]], chars=n,
                                  cut=(n > PER_ENTRY_CAP and s["tool"] == "claude"), paths=[s["path"]]))
 
@@ -453,11 +588,16 @@ def check(skills):
             dup_names.update((f["tool"], n) for n in f["names"])
     for tool in ("claude", "codex"):
         lst = [s for s in active if s["tool"] == tool]
-        used = sum(listing_cost(s) for s in lst)
-        room = BUDGET_CHARS[tool]
+        budget = codex["budget"] if tool == "codex" else CLAUDE_BUDGET
+        once = loaded_once(tool, lst)
+        overhead = listing_overhead(tool, once)
+        used = overhead + sum(listing_cost(s, codex) for s in once)
+        room = budget - overhead
         inside, outside = [], []
-        for s in sorted(lst, key=lambda s: s["name"]):
-            c = listing_cost(s)
+        # Codex：自带的在前，其余按名字；放不下时先缩短描述，名字和位置都放不下才整条挤掉
+        for s in sorted((s for s in once if s["listed"]),
+                        key=lambda s: (tool == "codex" and s["source"] != "system", s["name"])):
+            c = listing_cost(s, codex, shortest=True)
             if c <= room:
                 room -= c
                 inside.append(s)
@@ -469,7 +609,7 @@ def check(skills):
                 k = "out"
             elif (tool, s["name"]) in dup_names:
                 k = "dup"
-            elif len(s["desc"]) > LONG_THRESHOLD:
+            elif too_long(s):
                 k = "long"
             else:
                 k = "ok"
@@ -477,9 +617,10 @@ def check(skills):
 
         lamps = [lamp(s) for s in inside] + [lamp(s, True) for s in outside]
         lamps += [dict(n=s["name"], k="off") for s in skills if s["tool"] == tool and not s["active"]]
-        budgets.append(dict(tool=tool, installed=tool in installed_tools, used=used, budget=BUDGET_CHARS[tool],
+        budgets.append(dict(tool=tool, installed=tool in installed_tools, used=used, budget=budget,
+                            unit="token" if tool == "codex" else "char",
                             active=len(lst), total=len([s for s in skills if s["tool"] == tool]),
-                            squeezed=len(outside) if used > BUDGET_CHARS[tool] else 0,
+                            squeezed=len(outside) if used > budget else 0,
                             cut=len(inside) if outside else -1, lamps=lamps))
 
     # 总分（照 HealthScore.compute）
@@ -487,14 +628,14 @@ def check(skills):
     parts = [min(max(b["used"] / max(b["budget"], 1) - 1, 0), 1) * QUOTA_W for b in inst]
     quota = swift_round(sum(parts) / len(parts)) if parts else 0
     dup_groups = len([f for f in findings if f["kind"] == "duplicate"])
-    lens = [len(s["desc"]) for s in active]
+    lens = [len(s["desc"]) for s in active if reads_desc(s)]
     long_count = len([n for n in lens if LONG_THRESHOLD < n <= PER_ENTRY_CAP])
     trunc_count = len([n for n in lens if n > PER_ENTRY_CAP])
     dup_ded = min(dup_groups * 5, DUP_W)
     long_ded = min(long_count * 2 + trunc_count * 4, LONG_W)
     total = max(0, 100 - quota - dup_ded - long_ded)
     grade = "clean" if total >= 90 else "crowded" if total >= 70 else "overloaded" if total >= 50 else "maxed"
-    healthy = len([s for s in active if s["id"] not in grouped and len(s["desc"]) <= LONG_THRESHOLD and s["desc"]])
+    healthy = len([s for s in active if s["id"] not in grouped and not too_long(s) and s["desc"]])
 
     return dict(
         score=dict(total=total, grade=grade, quotaDeduction=quota, duplicateDeduction=dup_ded,
@@ -539,7 +680,7 @@ def headline(r, lang):
             b = max(over, key=pct_over)
             s = "你的 %s 清单超额 %d%%" % (TOOL[b["tool"]], pct_over(b))
             if r["score"]["squeezed"]:
-                s += "，大约 %d 个 skill 的描述挤不进去，AI 看不到它们" % r["score"]["squeezed"]
+                s += "，大约 %d 个 skill 放不下，AI 不一定想得起它们" % r["score"]["squeezed"]
             return s + "。"
         if r["score"]["duplicateGroups"] or r["score"]["longCount"] or r["score"]["truncatedCount"]:
             return "清单额度还够用，不过有几处可以收拾一下。"
@@ -548,7 +689,7 @@ def headline(r, lang):
         b = max(over, key=pct_over)
         s = "Your %s skill listing is %d%% over budget" % (TOOL[b["tool"]], pct_over(b))
         if r["score"]["squeezed"]:
-            s += "; about %d skills don't fit, so the AI never sees them" % r["score"]["squeezed"]
+            s += "; about %d skills don't fit, so the AI may not think to use them" % r["score"]["squeezed"]
         return s + "."
     if r["score"]["duplicateGroups"] or r["score"]["longCount"] or r["score"]["truncatedCount"]:
         return "Your listing fits, but a few things could be tidied up."
@@ -572,7 +713,7 @@ def terminal_summary(r, lang, report_path):
             if not b["installed"]:
                 continue
             state = "超额 %d%%" % pct_over(b) if b["used"] > b["budget"] else "占用 %d%%" % int(round(b["used"] * 100 / b["budget"]))
-            L.append("  %-12s 启用 %d 个，清单 %s / %s 字符（%s）" % (TOOL[b["tool"]], b["active"], format(b["used"], ","), format(b["budget"], ","), state))
+            L.append("  %-12s 启用 %d 个，清单 %s / %s %s（%s）" % (TOOL[b["tool"]], b["active"], format(b["used"], ","), format(b["budget"], ","), "token" if b["unit"] == "token" else "字符", state))
         L.append("  重复 %d 组 · 描述偏长 %d 条 · 超长会被截断 %d 条" % (sc["duplicateGroups"], sc["longCount"], sc["truncatedCount"]))
         L.append("  扣分：额度 -%d，重复 -%d，描述太长 -%d" % (sc["quotaDeduction"], sc["duplicateDeduction"], sc["longDeduction"]))
         L.append("")
@@ -593,7 +734,7 @@ def terminal_summary(r, lang, report_path):
             if not b["installed"]:
                 continue
             state = "%d%% over" % pct_over(b) if b["used"] > b["budget"] else "%d%% used" % int(round(b["used"] * 100 / b["budget"]))
-            L.append("  %-12s %d active, listing %s / %s chars (%s)" % (TOOL[b["tool"]], b["active"], format(b["used"], ","), format(b["budget"], ","), state))
+            L.append("  %-12s %d active, listing %s / %s %s (%s)" % (TOOL[b["tool"]], b["active"], format(b["used"], ","), format(b["budget"], ","), "tokens" if b["unit"] == "token" else "chars", state))
         L.append("  %d duplicate groups · %d long descriptions · %d truncated" % (sc["duplicateGroups"], sc["longCount"], sc["truncatedCount"]))
         L.append("  Deductions: budget -%d, duplicates -%d, long descriptions -%d" % (sc["quotaDeduction"], sc["duplicateDeduction"], sc["longDeduction"]))
         L.append("")
@@ -838,8 +979,8 @@ function say(){
     const r = Math.max(...inst.map(b => b.used / Math.max(b.budget, 1)));
     const p = Math.round((r - 1) * 100);
     let s;
-    if (S.squeezed) s = r >= 2 ? T(`AI 已经看不全你的 Skill：额度超了一倍多，约${mk(S.squeezed + " 个")}描述被挤掉。`, `The AI can no longer see all your skills: the listing is more than double its budget, and about ${mk(S.squeezed)} descriptions get dropped.`)
-                           : T(`AI 已经看不全你的 Skill：额度超了 ${p}%，约${mk(S.squeezed + " 个")}描述被挤掉。`, `The AI can no longer see all your skills: the listing is ${p}% over budget, and about ${mk(S.squeezed)} descriptions get dropped.`);
+    if (S.squeezed) s = r >= 2 ? T(`AI 已经看不全你的 Skill：额度超了一倍多，约${mk(S.squeezed + " 个")}放不下。`, `The AI can no longer see all your skills: the listing is more than double its budget, and about ${mk(S.squeezed)} skills don't fit.`)
+                           : T(`AI 已经看不全你的 Skill：额度超了 ${p}%，约${mk(S.squeezed + " 个")}放不下。`, `The AI can no longer see all your skills: the listing is ${p}% over budget, and about ${mk(S.squeezed)} skills don't fit.`);
     else s = T(`AI 已经看不全你的 Skill：额度超了 ${p}%。`, `The AI can no longer see all your skills: the listing is ${p}% over budget.`);
     return s + " " + esc(T("具体挤掉的是哪几个、哪些从没用过，Skill Mini 能告诉你。", "Skill Mini can show which ones are dropped and which you never use."));
   }
@@ -854,7 +995,7 @@ function fieldHead(b){
     ? `<span class="o">${T(`${out} 个被挤掉`, `${out} dropped`)}</span>`
     : (pct(b) < 100 ? `<span class="m">${T(`还有 ${100 - pct(b)}% 空位`, `${100 - pct(b)}% free`)}</span>` : "")}</div>`;
 }
-const SAYK = {ok: T("AI 看得全", "visible to the AI"), out: T("描述被挤掉了，AI 不一定想得起它", "dropped from the listing"), dup: T("和别的 Skill 互相重复", "overlaps another skill"), long: T("描述太长", "description too long"), off: T("已停用", "disabled")};
+const SAYK = {ok: T("AI 看得全", "visible to the AI"), out: T("放不下，AI 不一定想得起它", "dropped from the listing"), dup: T("和别的 Skill 互相重复", "overlaps another skill"), long: T("描述太长", "description too long"), off: T("已停用", "disabled")};
 function lampsHTML(b){
   return `<div class="lamps">${b.lamps.map((l, i) => (i === b.cut ? `<i class="lp cut" title="${esc(T("额度到这里用完，后面的被挤掉", "Budget runs out here"))}"></i>` : "") +
     `<i class="lp ${l.k}" title="${esc(l.n)}：${esc(SAYK[l.k])}"></i>`).join("")}</div>`;
@@ -913,8 +1054,8 @@ document.getElementById("app").innerHTML = `
 <div class="keys">${keys.map((k, i) => `<div class="key cap${i === hot ? " hot" : ""}"><span class="n">${k.n}</span><span class="led" style="${ledCss(k.d)}"></span>
   <div class="v">${pad2(k.v)}<small>${k.u}</small></div><div class="c">${k.c}</div></div>`).join("")}</div>
 <div class="how">${toggle(T("分数怎么算", "How the score works"), `<p>${T(
-  "满分 100，只扣分。额度最多扣 55：每个工具约 8,000 字符，不超不扣，超出部分按比例扣，超出一倍扣满，两个工具都装了取平均。重复最多扣 25：每组扣 5。描述太长最多扣 20：超过 1,024 字符每条扣 2，超过 1,536 每条扣 4。90 分以上清爽，70~89 有点挤，50~69 超载，50 以下爆仓。Claude Code 放不下时先挤掉调用最少的，测试不读调用记录，所以灯阵按名字排序，只作示意。额度是估算值，可能随官方版本调整。",
-  "Starts at 100 and only deducts. Budget, up to 55: about 8,000 characters per tool; nothing if it fits, proportional beyond that, full 55 at double (averaged if both tools are installed). Duplicates, up to 25: 5 per group. Long descriptions, up to 20: 2 each over 1,024 characters, 4 each over 1,536. 90+ Clean, 70-89 Crowded, 50-69 Overloaded, below 50 Maxed out. Claude Code drops the least-used skills first; this test doesn't read usage, so the lamps are sorted by name for illustration. Budgets are estimates and may change.")}</p>`)}</div>
+  "满分 100，只扣分。额度最多扣 55：Claude Code 约 8,000 字符，Codex 约为模型上下文的 2%（按 token 估算），不超不扣，超出部分按比例扣，超出一倍扣满，两个工具都装了取平均。重复最多扣 25：每组扣 5。描述太长最多扣 20：超过 1,024 字符每条扣 2，超过 1,536 每条扣 4；新版 Codex 默认不给 AI 看描述，不扣这项（测试一律按新版算）。90 分以上清爽，70~89 有点挤，50~69 超载，50 以下爆仓。Claude Code 放不下时先挤掉调用最少的，测试不读调用记录，所以灯阵按名字排序，只作示意。额度是估算值，可能随官方版本调整。",
+  "Starts at 100 and only deducts. Budget, up to 55: about 8,000 characters for Claude Code and about 2% of the model’s context for Codex (estimated in tokens); nothing if it fits, proportional beyond that, full 55 at double (averaged if both tools are installed). Duplicates, up to 25: 5 per group. Long descriptions, up to 20: 2 each over 1,024 characters, 4 each over 1,536; recent Codex versions don’t show descriptions to the AI by default, so they aren’t counted there (this test assumes a recent version). 90+ Clean, 70-89 Crowded, 50-69 Overloaded, below 50 Maxed out. Claude Code drops the least-used skills first; this test doesn't read usage, so the lamps are sorted by name for illustration. Budgets are estimates and may change.")}</p>`)}</div>
 
 ${block(T("互相重复", "Duplicates"), dups, dupRow, T("没发现重复。", "No duplicates found."))}
 ${block(T("描述太长", "Long descriptions"), longs, longRow, T("没有超过 1,024 字符的描述。", "No description is over 1,024 characters."))}
@@ -1119,7 +1260,7 @@ def main():
 
     lang = a.lang or detect_lang()
     skills = scan()
-    r = check(skills)
+    r = check(skills, codex_listing())
     if a.json:
         print(json.dumps(dict(version=VERSION, **r), ensure_ascii=False, indent=1))
         return
